@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dom w lesie – model brył</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="claude:search" content="Interaktywny model 3D brył domu na leśnej działce: dwie nowoczesne stodoły z łącznikiem, salon z antresolą i przeszklonym szczytem, garaż w półpiwnicy albo naziemny. Można obracać widok, przełączać warianty, ustawiać porę roku i godzinę, żeby zobaczyć cienie, oraz pokazać granice działki i strefę zabudowy. Przypomina poglądową makietę architektoniczną.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: spokojna makieta architekta, rzeczowa
+   IDEA: model z balsy na leśnej działce, oglądany przy stole
+   PICTURE: cały ekran to scena 3D, panel jak karta z opisem makiety
+   COLOUR and TYPE: zieleń sosny, drewno modrzewia, grafit dachu; Manrope
+   LAYOUT: scena na pełny ekran, panel z lewej, na telefonie panel u dołu */
+:root{color-scheme:light dark;--bg:light-dark(#eef1ea,#11160f);--ink:light-dark(#1b2318,#e6ebe1);--card:light-dark(rgba(255,255,255,.92),rgba(20,27,18,.92));--line:light-dark(#d3dacb,#2c3828);--pine:light-dark(#2f5233,#8fc28f);--wood:#a87a4f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#scene{position:fixed;inset:0}
+#scene canvas{display:block;width:100%;height:100%;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-weight:600;color:var(--pine)}
+.panel{position:fixed;left:16px;top:16px;width:min(340px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.12)}
+h1{font-size:22px;line-height:1.15;margin:0 0 4px;font-weight:800;text-wrap:balance}
+.sub{margin:0 0 14px;font-size:14px;opacity:.8}
+.lbl{font-size:13px;font-weight:600;margin:12px 0 6px;opacity:.75}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;min-height:40px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:transparent;color:inherit;font:600 13px Manrope,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--pine);border-color:var(--pine);color:light-dark(#fff,#11160f)}
+.seg button:focus-visible,input:focus-visible{outline:2px solid var(--wood);outline-offset:2px}
+.row{display:flex;align-items:center;gap:10px}
+input[type=range]{flex:1;accent-color:var(--pine);height:32px}
+.time{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;width:5.5em;text-align:right}
+.chk{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:14px}
+.chk label{display:flex;gap:8px;align-items:center;min-height:32px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--pine)}
+dl{display:grid;grid-template-columns:auto auto;gap:3px 12px;margin:6px 0 0;font-size:14px}
+dt{opacity:.75}dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:13px;opacity:.7;margin:12px 0 0}
+.desc{font-size:14px;margin:8px 0 0}
+#hide{position:absolute;right:10px;top:10px;border:0;background:transparent;color:inherit;font-size:20px;width:36px;height:36px;cursor:pointer;border-radius:8px}
+#show{position:fixed;left:16px;top:16px;display:none;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font:700 14px Manrope,sans-serif;cursor:pointer}
+@media(max-width:600px){.panel{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:46vh;padding:14px}h1{font-size:19px}#show{top:auto;bottom:8px;left:8px}}
+</style>
+<div id="scene"></div>
+<div id="load">Wczytywanie modelu…</div>
+<button id="show">Pokaż panel</button>
+<aside class="panel" id="panel">
+  <button id="hide" aria-label="Ukryj panel">×</button>
+  <h1>Dwie stodoły na leśnej działce</h1>
+  <p class="sub">Model brył wariantu F. Salon z antresolą, przeszklony szczyt zachodni na las, sypialnie w drugiej stodole.</p>
+  <div class="lbl">Wariant garażu</div>
+  <div class="seg" id="var">
+    <button data-v="F1" aria-pressed="true">F1 · garaż w półpiwnicy</button>
+    <button data-v="F2" aria-pressed="false">F2 · garaż naziemny</button>
+  </div>
+  <p class="desc" id="vdesc"></p>
+  <dl id="stats"></dl>
+  <div class="lbl">Widok</div>
+  <div class="seg" id="views">
+    <button data-k="garden" aria-pressed="true">Ogród</button>
+    <button data-k="street" aria-pressed="false">Od ulicy</button>
+    <button data-k="air" aria-pressed="false">Z góry</button>
+    <button data-k="salon" aria-pressed="false">Salon</button>
+    <button data-k="mezz" aria-pressed="false">Antresola</button>
+  </div>
+  <div class="lbl">Słońce i cienie</div>
+  <div class="seg" id="season">
+    <button data-m="3" aria-pressed="false">Marzec</button>
+    <button data-m="6" aria-pressed="true">Czerwiec</button>
+    <button data-m="12" aria-pressed="false">Grudzień</button>
+  </div>
+  <div class="row"><input type="range" id="hour" min="5" max="21.5" step="0.25" value="17" aria-label="Godzina"><span class="time" id="hl">17:00</span></div>
+  <div class="lbl">Pokaż</div>
+  <div class="chk">
+    <label><input type="checkbox" id="cBound" checked> granice działki</label>
+    <label><input type="checkbox" id="cZone" checked> strefa zabudowy</label>
+    <label><input type="checkbox" id="cB"> obszar „B”</label>
+    <label><input type="checkbox" id="cTrees" checked> drzewa</label>
+  </div>
+  <p class="note">Model poglądowy. Drzewa rozstawione losowo, bez inwentaryzacji. Granice z odczytu mapy (±0,5 m). Przeciągnij, żeby obrócić, a kółkiem albo dwoma palcami przybliż.</p>
+</aside>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const D=Math.PI/180;
+const R=[[77.3,0],[0,0],[0.85,2.07],[1.99,4.07],[3.85,6.83],[6.07,9.35],[20.73,16.15],[77.18,36.88]];
+const ZONE=[[4.89,5],[73.28,5],[73.2,30.09]];
+const BR=[62.3,0.05,77.25,22.3];
+const VAR={
+  F1:{desc:'Stodoła 1 na cokole: parter sypialni ok. 1,5 m nad terenem, pod nim garaż w półpiwnicy. Rampa od ulicy ok. 4,3 m przy spadku ~21%.',
+      stats:[['Obrys budynków','~227 m²'],['Poza PBC','~290 m² / 344'],['Kalenica stodoły 1','~8,3 m'],['Kalenica stodoły 2','~7,1 m'],['Parter sypialni','+1,5 m (schody z łącznika)']]},
+  F2:{desc:'Bez piwnicy. Garaż na 2 auta w północnej części stodoły 1, brama w szczycie od ulicy, podjazd 5,3 m. Cały dom na jednym poziomie.',
+      stats:[['Obrys budynków','~245 m² / 258'],['Poza PBC','~321 m² / 344'],['Kalenica obu stodół','~7,1 m'],['Parter','+0,3 m, jeden poziom']]}
+};
+const $=id=>document.getElementById(id);
+if(!window.THREE||!THREE.OrbitControls){$('load').textContent='Nie udało się wczytać biblioteki 3D. Odśwież stronę.';}
+else{
+const host=$('scene');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+host.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(55,1,0.1,800);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.maxPolarAngle=Math.PI*0.495;
+const hemi=new THREE.HemisphereLight(0xdfeaf2,0x4a4030,0.55);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff1dc,2.2);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-75;sc.right=75;sc.top=75;sc.bottom=-75;sc.near=10;sc.far=400;sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.03;
+scene.add(sun);scene.add(sun.target);sun.target.position.set(50,0,15);
+scene.fog=new THREE.Fog(0xcfd8cf,120,320);
+
+/* materiały */
+function boardsTex(base,dark,boards){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');const w=256/boards;
+  for(let i=0;i<boards;i++){const t=0.88+Math.random()*0.2;g.fillStyle=shade(base,t);g.fillRect(i*w,0,w,256);g.fillStyle=dark;g.fillRect(i*w,0,2,256);
+    g.globalAlpha=.08;for(let k=0;k<6;k++){g.fillStyle='#000';g.fillRect(i*w+Math.random()*w,0,1,256)}g.globalAlpha=1}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t}
+function shade(hex,f){const n=parseInt(hex.slice(1),16);const r=Math.min(255,((n>>16)&255)*f),g=Math.min(255,((n>>8)&255)*f),b=Math.min(255,(n&255)*f);return `rgb(${r|0},${g|0},${b|0})`}
+const woodT=boardsTex('#9c7350','#5d3f27',8);woodT.repeat.set(0.5,0.5);
+const deckT=boardsTex('#a5805c','#6b4c30',10);deckT.repeat.set(0.6,0.6);
+const M={
+  wood:new THREE.MeshStandardMaterial({map:woodT,roughness:.85,side:THREE.DoubleSide}),
+  roof:new THREE.MeshStandardMaterial({color:0x33373a,roughness:.55,metalness:.35}),
+  glass:new THREE.MeshStandardMaterial({color:0xa9c3cf,transparent:true,opacity:.28,roughness:.05,metalness:.2,side:THREE.DoubleSide,depthWrite:false}),
+  win:new THREE.MeshStandardMaterial({color:0x1f2a31,roughness:.12,metalness:.55}),
+  frame:new THREE.MeshStandardMaterial({color:0x2a2c2d,roughness:.5,metalness:.4}),
+  conc:new THREE.MeshStandardMaterial({color:0x9c9b94,roughness:.95}),
+  pave:new THREE.MeshStandardMaterial({color:0x8c8a84,roughness:.95}),
+  deck:new THREE.MeshStandardMaterial({map:deckT,roughness:.8}),
+  floor:new THREE.MeshStandardMaterial({color:0xb89a76,roughness:.7}),
+  forest:new THREE.MeshStandardMaterial({color:0x5f6a3e,roughness:1}),
+  lawn:new THREE.MeshStandardMaterial({color:0x6f8f45,roughness:1}),
+  road:new THREE.MeshStandardMaterial({color:0x4b4c4d,roughness:.9}),
+  door:new THREE.MeshStandardMaterial({color:0x5d4430,roughness:.7}),
+  car:new THREE.MeshStandardMaterial({color:0x3d4e63,roughness:.35,metalness:.6}),
+  neigh:new THREE.MeshStandardMaterial({color:0xd9d4c8,roughness:.9}),
+  nroof:new THREE.MeshStandardMaterial({color:0x7b4b3a,roughness:.8})
+};
+const W2=(u,v)=>new THREE.Vector2(u,-v); // shape (u,-v) po obrocie -90° wokół X daje (u,0,v)
+function flat(pts,mat,y,holes){const s=new THREE.Shape(pts.map(p=>W2(p[0],p[1])));(holes||[]).forEach(h=>s.holes.push(new THREE.Path(h.map(p=>W2(p[0],p[1])))));
+  const m=new THREE.Mesh(new THREE.ShapeGeometry(s),mat);m.rotation.x=-Math.PI/2;m.position.y=y;m.receiveShadow=true;return m}
+function box(x0,x1,y0,y1,z0,z1,mat,cast=true){const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),mat);m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);m.castShadow=cast;m.receiveShadow=true;return m}
+const rect=(x0,z0,x1,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
+
+/* stodoła: pięciokątny graniastosłup + dwie połacie 45° */
+function barn(o){const g=new THREE.Group();const along=o.axis==='x';const W=along?o.z1-o.z0:o.x1-o.x0,L=along?o.x1-o.x0:o.z1-o.z0;const h=o.eave-o.base,r=W/2;
+  const s=new THREE.Shape();s.moveTo(-W/2,0);s.lineTo(W/2,0);s.lineTo(W/2,h);s.lineTo(0,h+r);s.lineTo(-W/2,h);s.closePath();
+  const body=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:L,bevelEnabled:false}),[o.cap||M.wood,M.wood]);body.castShadow=true;body.receiveShadow=true;g.add(body);
+  const Ls=r*Math.SQRT2+0.3,t=0.14,n=0.08;
+  [[-1,Math.PI/4],[1,-Math.PI/4]].forEach(([sd,rz])=>{const p=new THREE.Mesh(new THREE.BoxGeometry(Ls,t,L+0.2),M.roof);p.rotation.z=rz;p.position.set(sd*(W/4+n*0.707),h+r/2+n*0.707,L/2);p.castShadow=true;p.receiveShadow=true;g.add(p)});
+  if(along){g.rotation.y=Math.PI/2;g.position.set(o.x0,o.base,(o.z0+o.z1)/2)}else g.position.set((o.x0+o.x1)/2,o.base,o.z0);
+  return g}
+function gableAt(cx,W,base,h){return a=>base+h+W/2-Math.abs(a-cx)} // wysokość szczytu w punkcie a
+
+const world=new THREE.Group();scene.add(world);
+/* teren i drogi (stałe) */
+const sepow=box(-60,140,0,0.03,-8.6,-3.2,M.road,false);world.add(sepow);
+function ribbon(pts,w,mat,y){const L=[],Rr=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];let dx=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dx,dz);dx/=l;dz/=l;L.push([pts[i][0]-dz*w/2,pts[i][1]+dx*w/2]);Rr.push([pts[i][0]+dz*w/2,pts[i][1]-dx*w/2])}
+  return flat(L.concat(Rr.reverse()),mat,y)}
+const ptasia=[[-3.5,-40],[-4.2,-6],[-3.3,2],[-1.5,6.5],[1.2,11.2],[3.8,14.5],[19.4,21.6],[76,42.3],[110,54.8]];
+world.add(ribbon(ptasia,5,M.road,0.03));
+/* sąsiedzi */
+function house(x,z,w,d,rot){const g=new THREE.Group();g.add(box(-w/2,w/2,0,3,-d/2,d/2,M.neigh));const s=new THREE.Shape();s.moveTo(-w/2-.3,0);s.lineTo(w/2+.3,0);s.lineTo(0,2.6);s.closePath();
+  const r=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:d+.6,bevelEnabled:false}),M.nroof);r.position.set(0,3,-d/2-.3);r.castShadow=true;g.add(r);g.position.set(x,0,z);g.rotation.y=rot;return g}
+const NB=[[92,-24,11,9,0.2],[-22,28,10,12,0.9],[38,60,12,9,-0.35],[104,18,9,10,0.15]];
+NB.forEach(n=>world.add(house(...n)));
+
+/* drzewa – instancje */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function inPoly(u,v,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[e,f]=p[j];if((b>v)!=(f>v)&&u<(e-a)*(v-b)/(f-b)+a)c=!c}return c}
+function dSeg(px,pz,a,b){const dx=b[0]-a[0],dz=b[1]-a[1];const t=Math.max(0,Math.min(1,((px-a[0])*dx+(pz-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(px-a[0]-t*dx,pz-a[1]-t*dz)}
+const KEEP=[rect(46.5,2.5,76,27),rect(60,-3,74,6)]; // dom, taras, podjazdy + luz
+const r=rng(91);const pines=[],oaks=[];
+for(let u=-55;u<135;u+=4.2)for(let v=-45;v<85;v+=4.2){const x=u+r()*3.6,z=v+r()*3.6;
+  if(z>-11&&z<-1)continue;let nearP=false;for(let i=0;i<ptasia.length-1;i++)if(dSeg(x,z,ptasia[i],ptasia[i+1])<4.5){nearP=true;break}if(nearP)continue;
+  if(KEEP.some(k=>inPoly(x,z,k)))continue;if(NB.some(n=>Math.hypot(x-n[0],z-n[1])<10))continue;
+  const inside=inPoly(x,z,R);if(!inside&&r()<0.35)continue;if(inside&&x>62&&z<23&&r()<0.8)continue;
+  (r()<0.74?pines:oaks).push([x,z,r()])}
+const trunkG=new THREE.CylinderGeometry(0.16,0.26,1,7);trunkG.translate(0,0.5,0);
+const crownG=new THREE.IcosahedronGeometry(1,1);
+const trunkM=new THREE.MeshStandardMaterial({color:0x7a4e33,roughness:.9}),pineM=new THREE.MeshStandardMaterial({color:0x3c5534,roughness:.9,flatShading:true}),oakM=new THREE.MeshStandardMaterial({color:0x5c7a37,roughness:.9,flatShading:true});
+const trees=new THREE.Group();world.add(trees);
+const nT=pines.length+oaks.length;const trunks=new THREE.InstancedMesh(trunkG,trunkM,nT),pc=new THREE.InstancedMesh(crownG,pineM,pines.length*2),oc=new THREE.InstancedMesh(crownG,oakM,oaks.length);
+[trunks,pc,oc].forEach(m=>{m.castShadow=true;m.receiveShadow=true;trees.add(m)});
+const o3=new THREE.Object3D();let ti=0;
+pines.forEach(([x,z,k],i)=>{const h=11+k*9;o3.position.set(x,0,z);o3.rotation.set(0,k*6,0);o3.scale.set(1+k*.5,h,1+k*.5);o3.updateMatrix();trunks.setMatrixAt(ti++,o3.matrix);
+  o3.scale.set(2+k,2.2+k*.8,2+k);o3.position.set(x,h-0.5,z);o3.updateMatrix();pc.setMatrixAt(i*2,o3.matrix);
+  o3.scale.set(1.5+k*.6,1.6,1.5+k*.6);o3.position.set(x+.7,h+1.3,z-.4);o3.updateMatrix();pc.setMatrixAt(i*2+1,o3.matrix)});
+oaks.forEach(([x,z,k],i)=>{const h=5+k*3;o3.position.set(x,0,z);o3.rotation.set(0,0,0);o3.scale.set(1.3,h,1.3);o3.updateMatrix();trunks.setMatrixAt(ti++,o3.matrix);
+  o3.scale.set(3.4+k*1.6,3+k,3.4+k*1.6);o3.position.set(x,h+2,z);o3.updateMatrix();oc.setMatrixAt(i,o3.matrix)});
+
+/* linie: granica, strefa, B */
+function loop(pts,color,dashed,y){const g=new THREE.BufferGeometry().setFromPoints(pts.concat([pts[0]]).map(p=>new THREE.Vector3(p[0],y,p[1])));
+  const m=dashed?new THREE.LineDashedMaterial({color,dashSize:1,gapSize:.7}):new THREE.LineBasicMaterial({color});const l=new THREE.Line(g,m);if(dashed)l.computeLineDistances();return l}
+const bound=loop(R,0xffffff,false,0.12),zone=loop(ZONE,0x9a5cc6,true,0.14),bArea=loop(rect(BR[0],BR[1],BR[2],BR[3]),0x46b04a,true,0.16);bArea.visible=false;
+world.add(bound,zone,bArea);
+const fence=new THREE.Group();for(let i=0;i<R.length;i++){if(i===0)continue;const a=R[i],b=R[(i+1)%R.length];const len=Math.hypot(b[0]-a[0],b[1]-a[1]);const m=new THREE.Mesh(new THREE.BoxGeometry(len,1.1,0.05),new THREE.MeshStandardMaterial({color:0x3b3f3a,transparent:true,opacity:.35}));
+  m.position.set((a[0]+b[0])/2,.55,(a[1]+b[1])/2);m.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]);fence.add(m)}world.add(fence);
+
+/* stała część domu: stodoła 2, łącznik, taras */
+const fixed=new THREE.Group();world.add(fixed);
+const S2={x0:49.5,x1:61,z0:5.3,z1:12.8,base:0,eave:3.3,axis:'x',cap:M.glass};
+fixed.add(box(49.5,61,0,0.3,5.3,12.8,M.conc));
+const st2=barn(S2);fixed.add(st2);
+fixed.add(box(49.6,60.9,0.3,0.32,5.4,12.7,M.floor,false));
+fixed.add(barnCapWood(61-0.06,5.3,12.8,0.3,3.3));
+function barnCapWood(x,z0,z1,base,eave){const W=z1-z0,h=eave-base;const s=new THREE.Shape();s.moveTo(-W/2,0);s.lineTo(W/2,0);s.lineTo(W/2,h);s.lineTo(0,h+W/2);s.lineTo(-W/2,h);s.closePath();
+  const m=new THREE.Mesh(new THREE.ShapeGeometry(s),M.wood);m.rotation.y=Math.PI/2;m.position.set(x,base,(z0+z1)/2);m.castShadow=true;return m}
+/* szprosy w przeszklonym szczycie zach. */
+const gh=gableAt(9.05,7.5,0.3,3.0);
+for(let z=5.3;z<=12.81;z+=1.25)fixed.add(box(49.44,49.54,0.3,Math.max(0.3,gh(z))-0.05,z-0.04,z+0.04,M.frame));
+fixed.add(box(49.44,49.54,3.25,3.35,5.3,12.8,M.frame));
+/* antresola */
+fixed.add(box(56.6,60.95,2.95,3.2,5.4,12.7,M.floor));
+fixed.add(box(56.55,56.62,3.2,4.2,5.5,12.6,M.glass,false));
+/* okna HS od południa i wąskie od ulicy */
+[[50.6,54.8],[55.6,59.8]].forEach(([a,b])=>{fixed.add(box(a,b,0.32,2.9,12.79,12.86,M.win))});
+[[51.5,52.1],[54,54.6],[56.5,57.1]].forEach(([a,b])=>fixed.add(box(a,b,1.2,2.9,5.24,5.31,M.win)));
+/* łącznik */
+fixed.add(box(61,65.6,0,0.3,6.3,10.8,M.conc));
+fixed.add(box(61,65.6,0.3,3.1,6.3,10.8,M.glass,false));
+fixed.add(box(60.9,65.7,3.1,3.35,6.2,10.9,M.frame));
+fixed.add(box(62.6,63.9,0.3,2.5,6.24,6.3,M.door));
+/* taras, ścieżka */
+fixed.add(box(49.5,61,0,0.25,12.8,16,M.deck));
+fixed.add(flat(rect(62.6,0,63.9,6.3),M.pave,0.04));
+/* człowiek dla skali */
+const man=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,1.75,10),new THREE.MeshStandardMaterial({color:0xc4593b}));
+man.position.set(53,0.25+0.875,14.6);man.castShadow=true;fixed.add(man);
+
+/* część zależna od wariantu */
+let varG=null,groundMesh=null,lawnMesh=null,curVar='F1';
+function buildVar(v){if(varG)world.remove(varG);if(groundMesh)world.remove(groundMesh);if(lawnMesh)world.remove(lawnMesh);
+  varG=new THREE.Group();world.add(varG);
+  const holes=v==='F1'?[rect(67.5,1.0,71,5.3)]:[];
+  groundMesh=flat(rect(-70,-60,150,95),M.forest,0,holes);world.add(groundMesh);
+  lawnMesh=flat(rect(BR[0],BR[1],BR[2],BR[3]),M.lawn,0.02,holes);world.add(lawnMesh);
+  if(v==='F1'){
+    const base=1.5;varG.add(box(65.6,73.1,0,base,5.3,21.3,M.conc));
+    varG.add(barn({x0:65.6,x1:73.1,z0:5.3,z1:21.3,base,eave:base+3.0,axis:'z'}));
+    // rampa i ściany oporowe
+    const len=4.3,drop=0.9;const rp=new THREE.Mesh(new THREE.PlaneGeometry(3.5,Math.hypot(len,drop)),M.pave);rp.rotation.x=-Math.PI/2+Math.atan2(drop,len);rp.position.set(69.25,-drop/2,1.0+len/2);rp.receiveShadow=true;varG.add(rp);
+    varG.add(box(67.3,67.5,-drop,0.15,1.0,5.3,M.conc),box(71,71.2,-drop,0.15,1.0,5.3,M.conc));
+    varG.add(box(67.5,71,-drop,-drop+0.02,5.3,5.6,M.pave,false));
+    varG.add(box(67.75,70.75,-drop,1.25,5.22,5.29,M.door));
+    varG.add(flat(rect(67.5,0,71,1.0),M.pave,0.04));
+    winSet(base,21.3,[[13,15],[17,19.5]]);
+  }else{
+    const base=0.3;varG.add(box(65.6,73.1,0,base,5.3,23.7,M.conc));
+    varG.add(barn({x0:65.6,x1:73.1,z0:5.3,z1:23.7,base,eave:base+3.0,axis:'z'}));
+    varG.add(box(67.1,71.6,0.05,2.35,5.22,5.29,M.door));
+    varG.add(flat(rect(66.2,0,72.5,5.3),M.pave,0.04));
+    const car=new THREE.Group();car.add(box(-0.9,0.9,0.25,0.95,-2.35,2.35,M.car),box(-0.8,0.8,0.95,1.45,-1.2,1.1,M.car));car.position.set(69.35,0,2.8);car.children.forEach(c=>c.castShadow=true);varG.add(car);
+    winSet(base,23.7,[[14,16.5],[19,21.5]]);
+  }
+  curVar=v;$('vdesc').textContent=VAR[v].desc;
+  $('stats').innerHTML=VAR[v].stats.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+  renderOnce();
+}
+function winSet(base,zEnd,ranges){ranges.forEach(([a,b])=>{varG.add(box(65.53,65.6,base+0.1,base+2.5,a,b,M.win));varG.add(box(73.1,73.17,base+0.9,base+2.5,a+0.5,a+1.3,M.win))});
+  varG.add(box(67,71.7,base+0.05,base+2.6,zEnd,zEnd+0.07,M.win))}
+
+/* słońce */
+const LAT=52.1*D,LON=20.7,UB=101.2; // kierunek osi x (wzdłuż ulicy) od północy
+let month=6,hour=17;
+function updSun(){const N={3:80,6:172,12:355}[month];const dec=23.44*D*Math.sin(2*Math.PI*(284+N)/365);
+  const utc=hour-1-(month===6?1:0),solar=utc+LON/15,H=(solar-12)*15*D;
+  const se=Math.sin(LAT)*Math.sin(dec)+Math.cos(LAT)*Math.cos(dec)*Math.cos(H);const el=Math.asin(se);
+  const az=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(LAT)-Math.tan(dec)*Math.cos(LAT))+Math.PI;
+  const th=az-UB*D;const dir=new THREE.Vector3(Math.cos(el)*Math.cos(th),Math.sin(el),Math.cos(el)*Math.sin(th));
+  sun.position.copy(sun.target.position).addScaledVector(dir,160);
+  const day=Math.max(0,Math.sin(el));sun.intensity=el>0?0.6+2.2*Math.min(1,day*2.2):0;
+  hemi.intensity=0.18+0.45*Math.min(1,day*3);
+  const warm=new THREE.Color(0xffb36b).lerp(new THREE.Color(0xfff4e2),Math.min(1,day*2.5));sun.color.copy(warm);
+  const sky=new THREE.Color(0x1b2433).lerp(new THREE.Color(0xbfd6e6),Math.min(1,Math.max(0,(el+0.1)*3)));scene.background=sky;scene.fog.color.copy(sky);
+  oc.visible=month!==12;
+  const hh=Math.floor(hour),mm=Math.round((hour-hh)*60);$('hl').textContent=`${hh}:${String(mm).padStart(2,'0')}`+(el<=0?' · noc':'');
+  renderOnce()}
+
+/* widoki */
+const VIEWS={garden:[[36,6,31],[61,3,10]],street:[[57,1.7,-6.5],[66,3.5,9]],air:[[35,70,70],[58,0,14]],salon:[[55.5,1.9,11.6],[42,2.4,8]],mezz:[[59.8,4.85,9],[44,3.2,9.5]]};
+function go(k){const[p,t]=VIEWS[k];camera.position.set(...p);const tv=new THREE.Vector3(...t);
+  if(k==='salon'||k==='mezz'){const d=tv.clone().sub(camera.position).normalize();controls.target.copy(camera.position).addScaledVector(d,0.6);controls.minDistance=0.1;controls.maxDistance=0.61}
+  else{controls.target.copy(tv);controls.minDistance=2;controls.maxDistance=220}
+  camera.fov=(k==='salon'||k==='mezz')?70:50;camera.updateProjectionMatrix();controls.update();renderOnce()}
+
+function press(groupId,btn){document.querySelectorAll('#'+groupId+' button').forEach(b=>b.setAttribute('aria-pressed',b===btn))}
+$('var').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;press('var',b);buildVar(b.dataset.v)});
+$('views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;press('views',b);go(b.dataset.k)});
+$('season').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;press('season',b);month=+b.dataset.m;updSun()});
+$('hour').addEventListener('input',e=>{hour=+e.target.value;updSun()});
+$('cBound').addEventListener('change',e=>{bound.visible=fence.visible=e.target.checked;renderOnce()});
+$('cZone').addEventListener('change',e=>{zone.visible=e.target.checked;renderOnce()});
+$('cB').addEventListener('change',e=>{bArea.visible=e.target.checked;renderOnce()});
+$('cTrees').addEventListener('change',e=>{trees.visible=e.target.checked;renderOnce()});
+$('hide').addEventListener('click',()=>{$('panel').style.display='none';$('show').style.display='block'});
+$('show').addEventListener('click',()=>{$('panel').style.display='';$('show').style.display='none'});
+
+function resize(){const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();renderOnce()}
+const ro=new ResizeObserver(resize);ro.observe(host);
+let need=true;function renderOnce(){need=true}
+controls.addEventListener('change',renderOnce);
+(function loopR(){requestAnimationFrame(loopR);const moved=controls.update();if(need||moved){renderer.render(scene,camera);need=false}})();
+buildVar('F1');updSun();go('garden');resize();$('load').style.display='none';
+}
+}
+</script>
+</body>
+</html>
